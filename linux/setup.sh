@@ -3,7 +3,7 @@
 # Safe to run again any time (after changing offgrid-wiki.conf or replacing the .zim).
 # Works wherever this repo lives. Settings: offgrid-wiki.conf in the repo root (copied from offgrid-wiki.conf.example on first run).
 #
-#  1. Installs kiwix-tools (package manager, else official binaries into linux/bin/)
+#  1. Installs curl/openssl if missing, and kiwix-tools (package manager, else official binaries into linux/bin/)
 #  2. Installs uv and openzim-mcp (the Wikipedia search tool)   [sudo UPGRADE=1 bash linux/setup.sh to upgrade]
 #  3. Creates the shared MCP_TOKEN in offgrid-wiki.conf (if empty)
 #  4. Installs two always-on services and (re)starts them — manage them with linux/server.sh
@@ -27,19 +27,26 @@ set_conf() {  # set_conf KEY VALUE — rewrite one line of offgrid-wiki.conf
   awk -v k="$1" -v v="$2" '$0 ~ "^"k"=" {print k"=\""v"\""; done=1; next} {print} END {if (!done) print k"=\""v"\""}' "$CONF" > "$tmp" \
     && cat "$tmp" > "$CONF"; rm -f "$tmp"
 }
+pkg_install() {  # pkg_install <package>... — via whichever package manager this system has
+  if   command -v apt-get >/dev/null; then apt-get update -qq && apt-get install -y "$@"
+  elif command -v dnf     >/dev/null; then dnf install -y "$@"
+  elif command -v pacman  >/dev/null; then pacman -S --noconfirm --needed "$@"
+  else return 1; fi
+}
 find_kiwix() { command -v kiwix-serve 2>/dev/null || { [ -x "$KIT/linux/bin/kiwix-serve" ] && echo "$KIT/linux/bin/kiwix-serve"; } || true; }
 
 [ "$(id -u)" = 0 ] || { echo "Run with sudo:  sudo bash $0"; exit 1; }
 compgen -G "$KIT/zim/*.zim" >/dev/null || { echo "!! no .zim in $KIT/zim — copy it from the Mac first (see README.md)"; exit 1; }
 exec > >(tee "$KIT/linux/setup.log") 2>&1
 
+say "Prerequisites"
+for tool in curl openssl; do
+  command -v "$tool" >/dev/null || pkg_install "$tool" || { echo "!! couldn't install $tool — install it and re-run"; exit 1; }
+done
+echo "curl, openssl"
+
 say "kiwix-tools"
-if [ -z "$(find_kiwix)" ]; then
-  if   command -v apt-get >/dev/null; then apt-get update -qq && apt-get install -y kiwix-tools || true
-  elif command -v dnf     >/dev/null; then dnf install -y kiwix-tools || true
-  elif command -v pacman  >/dev/null; then pacman -S --noconfirm --needed kiwix-tools || true
-  fi
-fi
+[ -n "$(find_kiwix)" ] || pkg_install kiwix-tools || true
 if [ -z "$(find_kiwix)" ]; then
   case "$(uname -m)" in x86_64) ARCH=x86_64 ;; aarch64|arm64) ARCH=aarch64 ;; *) echo "!! unsupported CPU $(uname -m)"; exit 1 ;; esac
   mkdir -p "$KIT/linux/bin"
