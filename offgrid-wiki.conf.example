@@ -1,0 +1,18 @@
+# offgrid-wiki settings — read by the Mac and Linux scripts. Keep the same values on both machines.
+# Template. The setup scripts copy this to offgrid-wiki.conf (git-ignored) on first run.
+
+# Linux server's hostname or IP on your home network, e.g. "server.lan" or "192.168.86.50".
+HOME_SERVER=""
+
+# Which Wikipedia the Mac's AI (oMLX / LM Studio) uses. Re-run mac/setup.sh after changing.
+#   auto  = this Mac's own .zim if present (fast, works off-grid), otherwise the Linux server
+#   home  = always the Linux server
+#   local = always this Mac's own .zim
+WIKI_SOURCE="auto"
+
+# Ports on the Linux server (and the optional Mac Kiwix server).
+KIWIX_PORT="8080"     # Wikipedia website for browsers and phones
+MCP_PORT="8000"       # Wikipedia search tool for AI apps
+
+# Shared password for the AI search tool. Filled in automatically by whichever setup runs first.
+MCP_TOKEN=""

@@ -1,0 +1,11 @@
+# Big or machine-specific — see README.md for how to get each one
+zim/
+mac/bin/
+linux/bin/
+
+# Local settings (holds MCP_TOKEN) — template is offgrid-wiki.conf.example
+offgrid-wiki.conf
+
+# Logs and OS junk
+*.log
+.DS_Store
